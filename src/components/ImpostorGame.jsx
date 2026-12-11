@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   Eye,
@@ -37,7 +37,12 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
     if (g.phase === 'results') {
       if (g.results?.caught) {
         sound.win();
-        confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#f5dba3', '#e4c17a', '#34d399'],
+        });
       } else {
         sound.alert();
       }
@@ -82,7 +87,7 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
   const maxScore = Math.max(0, ...room.players.map((p) => p.score || 0));
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-3.5 pb-6">
       {/* Header Banner */}
       <div className="glass-panel overflow-hidden rounded-3xl">
         <div className="relative flex items-center justify-between gap-3 px-4 py-3">
@@ -90,13 +95,13 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
             <img
               src="/assets/game-impostor.png"
               alt="El Impostor"
-              className="h-12 w-16 shrink-0 rounded-2xl border border-rose-400/30 object-cover"
+              className="h-12 w-16 shrink-0 rounded-2xl border border-amber-200/25 object-cover"
             />
             <div className="min-w-0">
-              <span className="block truncate text-[11px] font-bold uppercase tracking-wider text-fuchsia-300">
+              <span className="block truncate text-[10px] font-bold uppercase tracking-[0.16em] text-amber-200/80">
                 Ronda {g.round} • {g.categoryLabel}
               </span>
-              <h2 className="font-display truncate text-lg font-extrabold text-white">
+              <h2 className="font-display truncate text-lg font-bold text-white">
                 El Impostor
               </h2>
             </div>
@@ -110,9 +115,9 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
                 sound.pop();
                 sendMsg('return_lobby');
               }}
-              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 px-3.5 text-xs font-bold text-white/90 hover:bg-white/20 touch-manipulation"
+              className="flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-2xl border border-white/15 bg-white/[0.07] px-3.5 text-xs font-bold text-white/90 hover:bg-white/15 touch-manipulation"
             >
-              <Home className="h-4 w-4" /> Salir
+              <Home className="h-3.5 w-3.5" /> Salir
             </motion.button>
           )}
         </div>
@@ -120,12 +125,12 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
 
       {/* Starter & Debate Timer Bar */}
       {(g.phase === 'reveal' || g.phase === 'discuss') && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/12 bg-white/[0.03] px-3.5 py-2 text-xs">
           {starterPlayer ? (
-            <div className="flex items-center gap-2 font-semibold text-white/85">
+            <div className="flex items-center gap-2 text-white/80">
               <Mic className="h-3.5 w-3.5 text-amber-300" />
-              <span>Empieza:</span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 font-extrabold text-amber-200">
+              <span className="text-white/55">Empieza:</span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/25 bg-amber-300/10 px-2.5 py-0.5 font-bold text-amber-100">
                 {starterPlayer.avatar} {starterPlayer.name}
               </span>
             </div>
@@ -135,12 +140,12 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
 
           {g.phase === 'discuss' && remainingSec !== null && (
             <div
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-black ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-extrabold ${
                 remainingSec === 0
-                  ? 'bg-rose-500/30 text-rose-200 ring-1 ring-rose-400/50'
+                  ? 'bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/50'
                   : remainingSec <= 15
-                  ? 'animate-pulse bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/50'
-                  : 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/40'
+                  ? 'animate-pulse bg-amber-500/25 text-amber-200 ring-1 ring-amber-300/50'
+                  : 'bg-white/10 text-amber-100 ring-1 ring-amber-200/25'
               }`}
             >
               <Clock className="h-3.5 w-3.5" />
@@ -150,133 +155,145 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
         </div>
       )}
 
-      {/* Reveal / Discuss Phase */}
+      {/* Reveal / Discuss Phase — Semantic Button Card with Zero Pointer-Events Trap */}
       {(g.phase === 'reveal' || g.phase === 'discuss') && (
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           {g.myRole ? (
             <>
-              <p className="text-center text-xs font-medium text-white/75">
+              <p className="text-center text-xs text-white/65">
                 {g.phase === 'reveal'
-                  ? 'Toca tu carta en secreto para ver tu rol. ¡Que nadie mire tu pantalla!'
-                  : 'Debatan en voz alta dando una pista por turnos. ¿Quién está mintiendo?'}
+                  ? 'Toca el sobre secreto para ver tu rol y vuelve a tocar para ocultarlo.'
+                  : 'Den una pista sutil por turnos. ¿Quién está fingiendo?'}
               </p>
 
-              <div className="perspective-1000 mx-auto max-w-sm">
-                <motion.div
+              <div className="mx-auto max-w-sm">
+                <button
+                  type="button"
                   onClick={toggleCard}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleCard();
-                    }
-                  }}
                   data-testid="impostor-role-card"
-                  animate={{ rotateY: flipped ? 180 : 0 }}
-                  transition={{ duration: 0.55, type: 'spring', stiffness: 200, damping: 22 }}
-                  className="preserve-3d relative h-80 w-full cursor-pointer touch-manipulation"
+                  className="group relative block w-full cursor-pointer rounded-[28px] text-left outline-none focus-visible:ring-2 focus-visible:ring-amber-300 touch-manipulation"
                 >
-                  {/* Front (hidden) */}
-                  <div className="backface-hidden absolute inset-0 flex flex-col items-center justify-center rounded-3xl border-2 border-fuchsia-500/45 bg-gradient-to-br from-[#231547] via-[#131129] to-[#2e1042] p-6 shadow-2xl">
-                    <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-fuchsia-400/30 bg-fuchsia-500/20 text-fuchsia-300 shadow-lg">
-                      <Eye className="h-8 w-8" />
-                    </div>
-                    <h3 className="font-display text-xl font-extrabold tracking-tight text-white">
-                      Toca para ver tu rol
-                    </h3>
-                    <p className="mt-2 text-center text-xs text-white/65">
-                      Vuelve a tocar para ocultarlo al instante
-                    </p>
-                  </div>
-
-                  {/* Back (secret) */}
-                  <div
-                    className={`backface-hidden rotate-y-180 absolute inset-0 flex flex-col items-center justify-center rounded-3xl border-2 p-5 shadow-2xl ${
-                      g.myRole.isImpostor
-                        ? 'border-rose-500/75 bg-gradient-to-br from-rose-950 via-[#2a0a18] to-[#130814]'
-                        : 'border-sky-400/65 bg-gradient-to-br from-sky-950 via-[#10203b] to-[#0b1326]'
-                    }`}
-                  >
-                    <img
-                      src={g.myRole.isImpostor ? '/assets/role-impostor.png' : '/assets/role-crew.png'}
-                      alt={g.myRole.isImpostor ? 'Rol Impostor' : 'Rol Tripulante'}
-                      className="h-24 w-24 rounded-2xl border border-white/15 bg-black/30 object-contain p-1 shadow-xl"
-                    />
-                    {g.myRole.isImpostor ? (
-                      <>
-                        <span className="mt-2.5 inline-flex items-center gap-1 rounded-full bg-rose-500/25 px-3 py-1 text-xs font-black tracking-wide text-rose-200 ring-1 ring-rose-400/40">
-                          <ShieldAlert className="h-3.5 w-3.5" /> ERES EL IMPOSTOR
-                        </span>
-                        <p className="mt-2 text-center text-xs font-medium text-white/85">
-                          Finge que sabes la palabra y confunde al grupo.
-                        </p>
-                        {g.myRole.hint && (
-                          <div className="mt-2.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-3 py-1.5 text-xs text-amber-200">
-                            💡 Pista: <span className="font-bold">{g.myRole.hint}</span>
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <span className="mt-2.5 text-[11px] font-bold uppercase tracking-widest text-sky-300">
-                          Tu palabra secreta es
-                        </span>
-                        <h3 className="font-display mt-1 text-center text-2xl font-black text-white sm:text-3xl">
-                          {g.myRole.word}
+                  <AnimatePresence mode="wait" initial={false}>
+                    {!flipped ? (
+                      <motion.div
+                        key="card-closed"
+                        initial={{ opacity: 0, rotateY: -75, scale: 0.97 }}
+                        animate={{ opacity: 1, rotateY: 0, scale: 1 }}
+                        exit={{ opacity: 0, rotateY: 75, scale: 0.97 }}
+                        transition={{ duration: 0.22, ease: 'easeOut' }}
+                        className="relative flex min-h-[230px] flex-col items-center justify-center rounded-[28px] border border-amber-200/25 bg-gradient-to-br from-[#1b1730] via-[#110f1f] to-[#1a1224] p-6 text-center shadow-[0_22px_50px_rgba(0,0,0,0.65)]"
+                      >
+                        <div className="pointer-events-none absolute inset-2.5 rounded-[20px] border border-amber-200/12" />
+                        <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-200/25 bg-amber-300/10 text-amber-200 shadow-inner transition group-hover:scale-105">
+                          <Eye className="h-7 w-7" />
+                        </div>
+                        <h3 className="font-display text-xl font-bold text-white">
+                          Revelar identidad secreta
                         </h3>
-                        <p className="mt-1.5 text-center text-xs text-white/70">
-                          Da pistas sutiles sin regalarla al impostor.
+                        <p className="mt-1.5 text-xs text-white/55">
+                          Asegúrate de que nadie esté mirando tu pantalla
                         </p>
-                      </>
+                        <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-200/25 bg-amber-300/10 px-3.5 py-1 text-[11px] font-bold text-amber-200">
+                          Tocar para abrir
+                        </span>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="card-open"
+                        initial={{ opacity: 0, rotateY: -75, scale: 0.97 }}
+                        animate={{ opacity: 1, rotateY: 0, scale: 1 }}
+                        exit={{ opacity: 0, rotateY: 75, scale: 0.97 }}
+                        transition={{ duration: 0.22, ease: 'easeOut' }}
+                        className={`relative flex min-h-[230px] flex-col items-center justify-center rounded-[28px] border p-5 text-center shadow-[0_22px_50px_rgba(0,0,0,0.7)] ${
+                          g.myRole.isImpostor
+                            ? 'border-rose-400/55 bg-gradient-to-br from-[#2a0f1c] via-[#170b14] to-[#110912]'
+                            : 'border-amber-200/45 bg-gradient-to-br from-[#172033] via-[#101625] to-[#0c111d]'
+                        }`}
+                      >
+                        <div className="pointer-events-none absolute inset-2.5 rounded-[20px] border border-white/10" />
+                        <img
+                          src={g.myRole.isImpostor ? '/assets/role-impostor.png' : '/assets/role-crew.png'}
+                          alt={g.myRole.isImpostor ? 'Rol Impostor' : 'Rol Invitado'}
+                          className="h-20 w-20 rounded-2xl border border-white/15 bg-black/35 object-contain p-1 shadow-lg"
+                        />
+                        {g.myRole.isImpostor ? (
+                          <>
+                            <span className="mt-2.5 inline-flex items-center gap-1 rounded-full border border-rose-300/35 bg-rose-500/20 px-3 py-0.5 text-[11px] font-extrabold tracking-wider text-rose-200">
+                              <ShieldAlert className="h-3.5 w-3.5" /> ERES EL IMPOSTOR
+                            </span>
+                            <p className="mt-1.5 text-xs text-white/80">
+                              Finge conocer la palabra y pasa desapercibido.
+                            </p>
+                            {g.myRole.hint && (
+                              <div className="mt-2 rounded-xl border border-amber-200/25 bg-amber-400/10 px-3 py-1 text-xs text-amber-100">
+                                Pista: <span className="font-bold">{g.myRole.hint}</span>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <span className="mt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-200/80">
+                              Palabra secreta
+                            </span>
+                            <h3 className="font-display mt-0.5 text-2xl font-extrabold text-white sm:text-3xl">
+                              {g.myRole.word}
+                            </h3>
+                            <p className="mt-1 text-xs text-white/65">
+                              Da una pista elegante sin regalar la respuesta.
+                            </p>
+                          </>
+                        )}
+                        <span className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-semibold text-white/50">
+                          <EyeOff className="h-3 w-3" /> Tocar para ocultar
+                        </span>
+                      </motion.div>
                     )}
-                    <div className="mt-3 flex items-center gap-1 text-[11px] text-white/50">
-                      <EyeOff className="h-3 w-3" /> Toca para ocultar
-                    </div>
-                  </div>
-                </motion.div>
+                  </AnimatePresence>
+                </button>
               </div>
             </>
           ) : (
             <div className="glass-panel rounded-3xl p-6 text-center">
-              <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/20 text-cyan-300">
+              <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-300/10 text-amber-200">
                 <UserCheck className="h-6 w-6" />
               </div>
-              <span className="inline-block rounded-full bg-cyan-500/20 px-3 py-0.5 text-[11px] font-bold text-cyan-200">
+              <span className="inline-block rounded-full bg-amber-300/15 px-3 py-0.5 text-[11px] font-bold text-amber-100">
                 Espectador en esta ronda
               </span>
-              <h3 className="mt-2 text-lg font-extrabold text-white">Ronda en progreso</h3>
-              <p className="mt-1 text-xs text-white/70">
-                Te uniste a mitad de ronda. Entrarás a jugar automáticamente en la siguiente ronda.
+              <h3 className="mt-2 text-lg font-bold text-white">Ronda en progreso</h3>
+              <p className="mt-1 text-xs text-white/65">
+                Entrarás automáticamente en la siguiente partida.
               </p>
             </div>
           )}
 
           {isHost && (
-            <div className="flex flex-col gap-2 pt-1">
+            <div className="pt-1">
               {g.phase === 'reveal' ? (
                 <motion.button
                   type="button"
+                  data-testid="impostor-start-discuss-btn"
                   whileTap={{ scale: 0.97 }}
                   onClick={() => {
                     sound.pop();
                     sendMsg('impostor_phase', { phase: 'discuss' });
                   }}
-                  className="min-h-[48px] w-full rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-fuchsia-600/25 touch-manipulation"
+                  className="btn-champagne min-h-[48px] w-full rounded-2xl py-3.5 text-sm font-extrabold touch-manipulation"
                 >
                   Todos vieron su carta → Empezar debate
                 </motion.button>
               ) : (
                 <motion.button
                   type="button"
+                  data-testid="impostor-open-vote-btn"
                   whileTap={{ scale: 0.97 }}
                   onClick={() => {
                     sound.reveal();
                     sendMsg('impostor_phase', { phase: 'vote' });
                   }}
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-rose-500/25 touch-manipulation"
+                  className="btn-champagne flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-extrabold touch-manipulation"
                 >
-                  <Vote className="h-5 w-5" /> Abrir votación secreta
+                  <Vote className="h-4 w-4" /> Abrir votación secreta
                 </motion.button>
               )}
             </div>
@@ -287,22 +304,22 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
       {/* Vote Phase */}
       {g.phase === 'vote' && (
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="space-y-4"
+          className="space-y-3.5"
         >
-          <div className="rounded-3xl border border-amber-400/35 bg-amber-500/10 p-4 text-center">
-            <h3 className="font-display text-lg font-extrabold text-amber-200">
-              🗳️ ¿Quién es el Impostor?
+          <div className="glass-panel rounded-3xl p-4 text-center">
+            <h3 className="font-display text-lg font-bold text-amber-100">
+              ¿Quién es el Impostor?
             </h3>
-            <p className="mt-1 text-xs text-white/75">
-              Votos recibidos: {g.votedPlayerIds.length} / {eligibleConnectedCount}
+            <p className="mt-1 text-xs text-white/65">
+              Votos registrados: {g.votedPlayerIds.length} / {eligibleConnectedCount}
             </p>
           </div>
 
           {!isParticipant ? (
-            <div className="glass-panel rounded-2xl p-4 text-center text-xs text-white/75">
-              Eres espectador en esta ronda. Espera a que terminen de votar.
+            <div className="glass-panel rounded-2xl p-4 text-center text-xs text-white/70">
+              Eres espectador en esta ronda. Espera el veredicto del grupo.
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2.5">
@@ -317,22 +334,22 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
                       sound.pop();
                       sendMsg('impostor_vote', { targetId: p.id });
                     }}
-                    className={`flex min-h-[56px] items-center gap-2.5 rounded-2xl border p-3 text-left transition touch-manipulation ${
+                    className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl border p-3 text-left transition touch-manipulation ${
                       selected
-                        ? 'border-rose-400 bg-rose-500/25 shadow-lg shadow-rose-500/20'
-                        : 'border-white/12 bg-white/[0.05] hover:bg-white/10'
+                        ? 'border-amber-300 bg-amber-300/15 shadow-lg'
+                        : 'border-white/10 bg-white/[0.04] hover:bg-white/10'
                     }`}
                   >
                     <span
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl"
-                      style={{ backgroundColor: `${p.color}33` }}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl"
+                      style={{ backgroundColor: `${p.color}28` }}
                     >
                       {p.avatar}
                     </span>
                     <div className="min-w-0">
                       <div className="truncate text-sm font-bold text-white">{p.name}</div>
-                      <div className="text-[11px] text-white/60">
-                        {selected ? 'Tu voto ✓' : 'Tocar para votar'}
+                      <div className="text-[11px] text-amber-200/75">
+                        {selected ? 'Voto elegido ✓' : 'Elegir'}
                       </div>
                     </div>
                   </motion.button>
@@ -346,9 +363,9 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
               type="button"
               whileTap={{ scale: 0.97 }}
               onClick={() => sendMsg('impostor_phase', { phase: 'results' })}
-              className="min-h-[46px] w-full rounded-2xl border border-white/15 bg-white/10 py-3 text-sm font-bold text-white hover:bg-white/15 touch-manipulation"
+              className="min-h-[46px] w-full rounded-2xl border border-amber-200/25 bg-white/[0.06] py-3 text-xs font-bold text-amber-100 hover:bg-white/10 touch-manipulation"
             >
-              Cerrar votación y revelar resultado
+              Cerrar votación y revelar veredicto
             </motion.button>
           )}
         </motion.div>
@@ -357,40 +374,42 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
       {/* Results Phase */}
       {g.phase === 'results' && g.results && (
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="space-y-2.5"
+          className="space-y-3"
         >
           <div
-            className={`rounded-3xl border p-3.5 text-center shadow-2xl ${
+            className={`rounded-3xl border p-4 text-center shadow-2xl ${
               g.results.caught
-                ? 'border-emerald-400/50 bg-gradient-to-br from-emerald-950/90 to-[#0f172a]'
-                : 'border-rose-400/50 bg-gradient-to-br from-rose-950/90 to-[#1f0a18]'
+                ? 'border-emerald-300/40 bg-gradient-to-br from-[#0e2620] to-[#0b121e]'
+                : 'border-rose-300/40 bg-gradient-to-br from-[#29101c] to-[#130a14]'
             }`}
           >
-            <div className="text-3xl leading-none">{g.results.caught ? '🎉' : g.results.isTie ? '⚖️' : '😈'}</div>
-            <h3 className="font-display mt-1.5 text-xl font-black text-white">
+            <div className="text-3xl leading-none">
+              {g.results.caught ? '🥂' : g.results.isTie ? '⚖️' : '🎭'}
+            </div>
+            <h3 className="font-display mt-2 text-xl font-bold text-white">
               {g.results.caught
                 ? '¡Atraparon al Impostor!'
                 : g.results.isTie
-                ? '¡Empate en la votación!'
-                : '¡El Impostor se salió con la suya!'}
+                ? '¡Empate en la mesa!'
+                : '¡El Impostor engañó a todos!'}
             </h3>
-            <p className="mt-1 text-xs text-white/85">
-              La palabra secreta era:{' '}
-              <span className="font-extrabold text-amber-300">{g.results.word}</span>
+            <p className="mt-1 text-xs text-white/80">
+              Palabra secreta:{' '}
+              <span className="font-extrabold text-amber-200">{g.results.word}</span>
               {g.results.hint ? (
-                <span className="text-white/60"> • Pista: {g.results.hint}</span>
+                <span className="text-white/55"> • Pista: {g.results.hint}</span>
               ) : null}
             </p>
 
-            <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
+            <div className="mt-3 flex flex-wrap justify-center gap-1.5">
               {g.results.impostorIds.map((id) => {
                 const imp = room.players.find((p) => p.id === id);
                 return imp ? (
                   <span
                     key={id}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/25 px-3 py-1 text-xs font-bold text-rose-200 ring-1 ring-rose-400/40"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/35 bg-rose-500/20 px-3 py-1 text-xs font-bold text-rose-100"
                   >
                     {imp.avatar} {imp.name} era el Impostor
                   </span>
@@ -399,10 +418,9 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
             </div>
           </div>
 
-          {/* Votes Detail Breakdown */}
           {g.results.votesDetail && Object.keys(g.results.votesDetail).length > 0 && (
             <div className="glass-panel rounded-2xl p-3">
-              <h4 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/60">
+              <h4 className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.15em] text-white/55">
                 Quién votó por quién
               </h4>
               <div className="space-y-1 text-xs">
@@ -414,15 +432,13 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
                   return (
                     <div
                       key={voterId}
-                      className="flex items-center justify-between rounded-xl bg-black/25 px-2.5 py-1.5"
+                      className="flex items-center justify-between rounded-xl bg-black/30 px-2.5 py-1.5"
                     >
                       <span className="font-semibold text-white">
                         {voter.avatar} {voter.name}
                       </span>
-                      <span className="text-white/50">→</span>
-                      <span
-                        className={`font-bold ${hit ? 'text-emerald-300' : 'text-white/80'}`}
-                      >
+                      <span className="text-white/40">→</span>
+                      <span className={`font-bold ${hit ? 'text-emerald-300' : 'text-white/80'}`}>
                         {target.avatar} {target.name} {hit ? '✓' : ''}
                       </span>
                     </div>
@@ -432,9 +448,8 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
             </div>
           )}
 
-          {/* Scoreboard */}
           <div className="glass-panel rounded-2xl p-3">
-            <h4 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/60">
+            <h4 className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.15em] text-white/55">
               <Sparkles className="h-3.5 w-3.5 text-amber-300" /> Marcador
             </h4>
             <div className="space-y-1.5">
@@ -449,15 +464,10 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
                         <span>{p.avatar}</span>
                         <span className="truncate font-semibold text-white">{p.name}</span>
                         {isMvp && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-black text-amber-200">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-bold text-amber-200">
                             <Crown className="h-3 w-3" /> MVP
                           </span>
                         )}
-                        {g.results.votesByTarget?.[p.id] ? (
-                          <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] text-white/70">
-                            {g.results.votesByTarget[p.id]} voto(s)
-                          </span>
-                        ) : null}
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         {delta > 0 && (
@@ -465,7 +475,7 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
                             +{delta}
                           </span>
                         )}
-                        <span className="font-bold text-amber-300">{p.score} pts</span>
+                        <span className="font-bold text-amber-200">{p.score} pts</span>
                       </div>
                     </div>
                   );
@@ -481,7 +491,7 @@ export default function ImpostorGame({ room, isHost, sendMsg }) {
                 sound.pop();
                 sendMsg('impostor_next_round');
               }}
-              className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 py-3 text-sm font-extrabold text-white shadow-lg touch-manipulation"
+              className="btn-champagne flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-extrabold touch-manipulation"
             >
               <RotateCcw className="h-4 w-4" /> Jugar otra ronda
             </motion.button>

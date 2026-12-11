@@ -1,15 +1,33 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Home, Flame, SkipForward, Check, Zap } from 'lucide-react';
+import { Home, Flame, SkipForward, Check, Zap, Sparkles } from 'lucide-react';
 import { sound } from '../utils/sound';
 
 const TYPE_STYLES = {
-  RETO: 'from-rose-500/35 via-[#25112e] to-orange-500/20 border-rose-400/55 text-rose-200',
-  VERDAD: 'from-sky-500/35 via-[#131a3a] to-indigo-500/20 border-sky-400/55 text-sky-200',
-  GRUPO: 'from-violet-500/35 via-[#1d1238] to-fuchsia-500/20 border-violet-400/55 text-violet-200',
-  PRENDA: 'from-amber-500/35 via-[#291716] to-red-500/20 border-amber-400/55 text-amber-200',
-  'YO NUNCA': 'from-emerald-500/35 via-[#0f2626] to-teal-500/20 border-emerald-400/55 text-emerald-200',
-  'RELÁMPAGO': 'from-yellow-400/35 via-[#271b10] to-amber-500/20 border-yellow-400/60 text-yellow-200',
+  RETO: {
+    frame: 'border-rose-300/35 from-[#20121e] via-[#131020] to-[#1a0f18]',
+    badge: 'border-rose-300/35 bg-rose-500/15 text-rose-200',
+  },
+  VERDAD: {
+    frame: 'border-sky-300/35 from-[#111b2d] via-[#111020] to-[#0f1626]',
+    badge: 'border-sky-300/35 bg-sky-500/15 text-sky-200',
+  },
+  GRUPO: {
+    frame: 'border-violet-300/35 from-[#1a1330] via-[#121022] to-[#171128]',
+    badge: 'border-violet-300/35 bg-violet-500/15 text-violet-200',
+  },
+  PRENDA: {
+    frame: 'border-amber-300/40 from-[#231a12] via-[#14111e] to-[#1d1410]',
+    badge: 'border-amber-300/40 bg-amber-500/15 text-amber-200',
+  },
+  'YO NUNCA': {
+    frame: 'border-emerald-300/35 from-[#10221f] via-[#111020] to-[#0e1d1b]',
+    badge: 'border-emerald-300/35 bg-emerald-500/15 text-emerald-200',
+  },
+  'RELÁMPAGO': {
+    frame: 'border-amber-200/50 from-[#261e12] via-[#14111f] to-[#1f170e]',
+    badge: 'border-amber-200/45 bg-amber-400/20 text-amber-100',
+  },
 };
 
 export default function CardsGame({ room, isHost, sendMsg }) {
@@ -18,8 +36,10 @@ export default function CardsGame({ room, isHost, sendMsg }) {
   const isMyTurn = room.meId === g.activePlayerId;
   const canAdvance = isHost || isMyTurn;
   const card = g.currentCard;
-  const styleClass =
-    TYPE_STYLES[card?.type] || 'from-fuchsia-500/30 via-[#1b1236] to-violet-500/20 border-fuchsia-400/50 text-white';
+  const theme = TYPE_STYLES[card?.type] || {
+    frame: 'border-amber-200/30 from-[#1b162b] via-[#121020] to-[#161224]',
+    badge: 'border-amber-200/30 bg-amber-400/15 text-amber-100',
+  };
   const levelLabel = g.level === 'all' ? 'Todo mezclado' : g.level.replace('_', ' ');
 
   const handleComplete = () => {
@@ -33,22 +53,22 @@ export default function CardsGame({ room, isHost, sendMsg }) {
   };
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-3.5 pb-6">
       {/* Header Banner */}
       <div className="glass-panel overflow-hidden rounded-3xl">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <img
               src="/assets/game-cards.png"
-              alt="Cartas de Fiesta"
-              className="h-12 w-16 shrink-0 rounded-2xl border border-amber-400/30 object-cover"
+              alt="Cartas de Noche"
+              className="h-12 w-16 shrink-0 rounded-2xl border border-amber-200/25 object-cover"
             />
             <div className="min-w-0">
-              <span className="block truncate text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              <span className="block truncate text-[10px] font-bold uppercase tracking-[0.16em] text-amber-200/80">
                 Carta {g.cardIndex + 1}/{g.totalCards} • {levelLabel}
               </span>
-              <h2 className="font-display truncate text-lg font-extrabold text-white">
-                Cartas de Fiesta
+              <h2 className="font-display truncate text-lg font-bold text-white">
+                Cartas de Noche
               </h2>
             </div>
           </div>
@@ -61,50 +81,48 @@ export default function CardsGame({ room, isHost, sendMsg }) {
                 sound.pop();
                 sendMsg('return_lobby');
               }}
-              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 px-3.5 text-xs font-bold text-white/90 hover:bg-white/20 touch-manipulation"
+              className="flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-2xl border border-white/15 bg-white/[0.07] px-3.5 text-xs font-bold text-white/90 hover:bg-white/15 touch-manipulation"
             >
-              <Home className="h-4 w-4" /> Salir
+              <Home className="h-3.5 w-3.5" /> Salir
             </motion.button>
           )}
         </div>
       </div>
 
-      {/* Turn + Streak Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-xs">
+      {/* Turn + Streak Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/12 bg-white/[0.03] px-3.5 py-2 text-xs">
         {activePlayer ? (
-          <div className="flex items-center gap-2 font-semibold text-white/85">
-            <span>Turno de:</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 font-extrabold text-amber-200">
-              {activePlayer.avatar} {activePlayer.name} {isMyTurn ? '(¡Tú!)' : ''}
+          <div className="flex items-center gap-2 text-white/80">
+            <span className="text-white/55">Turno:</span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/25 bg-amber-300/10 px-2.5 py-0.5 font-bold text-amber-100">
+              {activePlayer.avatar} {activePlayer.name} {isMyTurn ? '(Tú)' : ''}
             </span>
           </div>
         ) : (
           <span className="text-white/60">Turno activo</span>
         )}
 
-        <div className="flex items-center gap-2">
-          <span
-            data-testid="cards-streak"
-            className="inline-flex items-center gap-1 rounded-full bg-orange-500/20 px-2.5 py-1 text-[11px] font-black text-orange-200 ring-1 ring-orange-400/35"
-          >
-            <Flame className="h-3.5 w-3.5 text-orange-400" /> Racha: {g.streak || 0}
-          </span>
-        </div>
+        <span
+          data-testid="cards-streak"
+          className="inline-flex items-center gap-1 rounded-full border border-amber-200/20 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-200"
+        >
+          <Flame className="h-3.5 w-3.5 text-amber-300" /> Racha: {g.streak || 0}
+        </span>
       </div>
 
-      {/* Swipeable Card */}
+      {/* Luxury Filigree Swipeable Card */}
       <div className="mx-auto max-w-sm">
         <AnimatePresence mode="wait">
           {card && (
             <motion.div
               key={`${g.cardIndex}-${card.id}`}
-              initial={{ opacity: 0, x: 50, rotate: 4, scale: 0.94 }}
+              initial={{ opacity: 0, x: 42, rotate: 2.5, scale: 0.96 }}
               animate={{ opacity: 1, x: 0, rotate: 0, scale: 1 }}
-              exit={{ opacity: 0, x: -50, rotate: -4, scale: 0.94 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+              exit={{ opacity: 0, x: -42, rotate: -2.5, scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 270, damping: 24 }}
               drag={canAdvance ? 'x' : false}
               dragConstraints={canAdvance ? { left: 0, right: 0 } : undefined}
-              dragElastic={0.45}
+              dragElastic={0.4}
               onDragEnd={(_, info) => {
                 if (!canAdvance) return;
                 if (info.offset.x > 85) {
@@ -113,61 +131,72 @@ export default function CardsGame({ room, isHost, sendMsg }) {
                   handleSkip();
                 }
               }}
-              className={`flex min-h-[280px] flex-col justify-between rounded-3xl border-2 bg-gradient-to-br p-6 shadow-2xl touch-pan-y ${
+              className={`relative flex min-h-[245px] flex-col justify-between rounded-[28px] border bg-gradient-to-br p-6 shadow-[0_24px_55px_rgba(0,0,0,0.7)] touch-pan-y ${
                 canAdvance ? 'cursor-grab active:cursor-grabbing' : ''
-              } ${styleClass}`}
+              } ${theme.frame}`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1 text-xs font-black tracking-widest">
+              {/* Inner Gold Hairline Filigree Frame */}
+              <div className="pointer-events-none absolute inset-2.5 rounded-[20px] border border-amber-200/12" />
+              <span className="pointer-events-none absolute left-4 top-3.5 text-[10px] text-amber-200/30">✦</span>
+              <span className="pointer-events-none absolute right-4 top-3.5 text-[10px] text-amber-200/30">✦</span>
+              <span className="pointer-events-none absolute bottom-3.5 left-4 text-[10px] text-amber-200/30">✦</span>
+              <span className="pointer-events-none absolute bottom-3.5 right-4 text-[10px] text-amber-200/30">✦</span>
+
+              <div className="relative z-10 flex items-center justify-between gap-2 px-1">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-extrabold tracking-[0.18em] uppercase ${theme.badge}`}
+                >
                   {card.type === 'RELÁMPAGO' ? (
-                    <Zap className="h-3.5 w-3.5 text-yellow-300" />
+                    <Zap className="h-3 w-3" />
                   ) : (
-                    <Flame className="h-3.5 w-3.5" />
+                    <Sparkles className="h-3 w-3" />
                   )}
                   {card.type}
                 </span>
-                <span className="text-[11px] font-semibold text-white/65">
-                  Saltadas: {g.skips}
+                <span className="text-[11px] font-medium text-white/50">
+                  Pasadas: {g.skips}
                 </span>
               </div>
 
-              <p className="font-display my-6 text-center text-xl font-extrabold leading-snug text-white">
+              <p className="font-display relative z-10 my-5 px-1 text-center text-lg font-bold leading-relaxed text-white sm:text-xl">
                 {card.text}
               </p>
 
-              <div className="text-center text-[11px] text-white/60">
+              <div className="relative z-10 text-center text-[11px] text-white/45">
                 {canAdvance
-                  ? 'Desliza → para cumplir (+1 pt) o ← para saltar'
-                  : 'Envía reacciones abajo 👇'}
+                  ? 'Usa los botones o desliza la carta'
+                  : `Turno de ${activePlayer?.name || 'otro jugador'}`}
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* Controls */}
+      {/* Controls — Cleanly unobstructed below card */}
       {canAdvance ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 pt-0.5">
           <motion.button
             type="button"
-            whileTap={{ scale: 0.96 }}
+            data-testid="cards-skip-btn"
+            whileTap={{ scale: 0.97 }}
             onClick={handleSkip}
-            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl border border-rose-400/40 bg-rose-500/15 py-3.5 text-sm font-extrabold text-rose-200 touch-manipulation"
+            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-white/[0.06] py-3 text-sm font-bold text-white/85 hover:bg-white/10 touch-manipulation"
           >
-            <SkipForward className="h-4 w-4" /> Saltar
+            <SkipForward className="h-4 w-4 text-rose-300" /> Saltar
           </motion.button>
           <motion.button
             type="button"
-            whileTap={{ scale: 0.96 }}
+            data-testid="cards-complete-btn"
+            whileTap={{ scale: 0.97 }}
             onClick={handleComplete}
-            className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-amber-500 to-pink-500 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-pink-500/20 touch-manipulation"
+            className="btn-champagne flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl py-3 text-sm font-extrabold touch-manipulation"
           >
-            <Check className="h-4 w-4" /> ¡Cumplido! (+1 pt)
+            <Check className="h-4 w-4" /> ¡Cumplido! (+1)
           </motion.button>
         </div>
       ) : (
-        <p className="text-center text-xs text-white/60">
-          Esperando a que {activePlayer?.name || 'el turno actual'} o el host pase a la siguiente carta...
+        <p className="text-center text-xs text-white/55">
+          Esperando a que {activePlayer?.name || 'el jugador en turno'} o el anfitrión continúe...
         </p>
       )}
     </div>

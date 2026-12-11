@@ -25,12 +25,12 @@ export default function PasscodeGate({ onUnlock }) {
       }
       setTimeout(() => {
         onUnlock?.();
-      }, 260);
+      }, 240);
       return;
     }
 
     sound.alert();
-    setError('Clave incorrecta. Pídesela al anfitrión.');
+    setError('Clave incorrecta. Solicítala al anfitrión.');
     setShakeKey((k) => k + 1);
     setPin('');
   };
@@ -64,55 +64,44 @@ export default function PasscodeGate({ onUnlock }) {
   };
 
   return (
-    <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-hidden bg-[#090914] px-4 pt-safe pb-safe text-white">
-      {/* Ambient neon glows */}
+    <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-hidden bg-[#07070d] px-4 pt-safe pb-safe text-white">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="animate-blob absolute -left-24 -top-24 h-72 w-72 rounded-full bg-fuchsia-600/25 blur-3xl" />
-        <div className="animate-blob absolute -right-24 top-1/3 h-72 w-72 rounded-full bg-cyan-500/20 blur-3xl" />
-        <div className="animate-blob absolute bottom-0 left-1/4 h-64 w-64 rounded-full bg-amber-500/15 blur-3xl" />
+        <div className="animate-blob absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-500/10 blur-3xl" />
+        <div className="animate-blob absolute -right-24 top-1/3 h-72 w-72 rounded-full bg-rose-500/10 blur-3xl" />
       </div>
 
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
         className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-3"
       >
-        {/* Hero VIP Banner */}
         <div className="glass-panel overflow-hidden rounded-3xl">
-          <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#131129]">
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#100e1c]">
             <img
               src="/assets/gate-hero.png"
               alt="Bóveda privada CHISPA"
               className="h-full w-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0f0d22] via-[#0f0d22]/35 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0d0c18] via-[#0d0c18]/35 to-transparent" />
 
-            <div className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-black/55 px-3 py-1 text-[11px] font-bold tracking-wide text-amber-200 backdrop-blur-md">
-              <Lock className="h-3 w-3 text-amber-300" /> VIP PARTY ACCESS
+            <div className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-amber-200/30 bg-black/60 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-200 backdrop-blur-md">
+              <Lock className="h-3 w-3 text-amber-300" /> Private Club
             </div>
 
-            <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-3">
+            <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-3">
               <div>
-                <h1 className="font-display text-xl font-extrabold tracking-tight text-white drop-shadow sm:text-2xl">
-                  Acceso Privado CHISPA
+                <h1 className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
+                  CHISPA Lounge
                 </h1>
-                <p className="text-xs text-white/75">
-                  Ingresa la clave secreta de 6 dígitos para entrar
+                <p className="text-xs text-white/70">
+                  Ingresa el código de invitación de 6 dígitos
                 </p>
               </div>
-              <motion.img
-                src="/assets/chispa-mascot.png"
-                alt="Mascota CHISPA"
-                animate={{ y: [0, -4, 0] }}
-                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                className="h-14 w-14 shrink-0 rounded-2xl border border-white/20 bg-[#131129]/80 object-contain p-1 shadow-xl"
-              />
             </div>
           </div>
 
-          <form onSubmit={handleFormSubmit} className="space-y-3.5 p-4">
-            {/* 6 PIN Slots */}
+          <form onSubmit={handleFormSubmit} className="space-y-3 p-4">
             <motion.div
               key={shakeKey}
               animate={shakeKey > 0 ? { x: [0, -10, 10, -8, 8, -4, 4, 0] } : {}}
@@ -126,12 +115,12 @@ export default function PasscodeGate({ onUnlock }) {
                 return (
                   <div
                     key={idx}
-                    className={`flex h-12 items-center justify-center rounded-2xl border text-lg font-black transition-all ${
+                    className={`flex h-11 items-center justify-center rounded-2xl border text-base font-bold transition-all ${
                       char
-                        ? 'border-fuchsia-400/70 bg-fuchsia-500/20 text-white shadow-[0_0_18px_rgba(217,70,239,0.28)]'
+                        ? 'border-amber-300/70 bg-amber-300/15 text-amber-100 shadow-[0_0_16px_rgba(228,193,122,0.2)]'
                         : isActive
-                        ? 'border-cyan-400/60 bg-white/10 text-white/40 ring-2 ring-cyan-400/20'
-                        : 'border-white/15 bg-black/35 text-white/30'
+                        ? 'border-amber-200/45 bg-white/[0.07] text-white/40'
+                        : 'border-white/12 bg-black/40 text-white/25'
                     }`}
                   >
                     {char ? '●' : '•'}
@@ -140,7 +129,6 @@ export default function PasscodeGate({ onUnlock }) {
               })}
             </motion.div>
 
-            {/* Accessible focusable input synced with PIN slots */}
             <div className="flex items-center gap-2">
               <input
                 ref={inputRef}
@@ -153,15 +141,15 @@ export default function PasscodeGate({ onUnlock }) {
                 maxLength={6}
                 value={pin}
                 onChange={handleInputChange}
-                placeholder="Clave de 6 dígitos"
-                className="h-11 min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/40 px-3.5 text-center text-sm font-bold tracking-[0.28em] text-white placeholder:tracking-normal placeholder:font-medium placeholder:text-white/40 outline-none transition focus:border-fuchsia-400 focus:ring-2 focus:ring-fuchsia-500/25"
+                placeholder="Código de 6 dígitos"
+                className="h-11 min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/45 px-3.5 text-center text-sm font-bold tracking-[0.26em] text-white placeholder:tracking-normal placeholder:font-medium placeholder:text-white/35 outline-none transition focus:border-amber-300/60"
               />
               <motion.button
                 type="submit"
                 data-testid="passcode-submit"
                 whileTap={{ scale: 0.96 }}
                 disabled={unlocking}
-                className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-amber-400 via-pink-500 to-violet-600 px-4 text-sm font-extrabold text-white shadow-lg shadow-pink-500/25 touch-manipulation disabled:opacity-60"
+                className="btn-champagne flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl px-4 text-sm font-extrabold touch-manipulation disabled:opacity-60"
               >
                 {unlocking ? (
                   <>
@@ -184,7 +172,7 @@ export default function PasscodeGate({ onUnlock }) {
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  className="rounded-2xl border border-rose-400/45 bg-rose-500/15 px-3 py-2 text-center text-xs font-bold text-rose-200"
+                  className="rounded-2xl border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-center text-xs font-bold text-rose-200"
                 >
                   {error}
                 </motion.div>
@@ -193,15 +181,14 @@ export default function PasscodeGate({ onUnlock }) {
                   key="gate-hint"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-white/55"
+                  className="flex items-center justify-center gap-1.5 text-[11px] text-white/50"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
-                  <span>Usa el teclado numérico o escribe la clave</span>
+                  <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                  <span>Ingresa la clave con el teclado táctil</span>
                 </motion.div>
               )}
             </AnimatePresence>
 
-            {/* Tactile Numeric Keypad */}
             <div className="grid grid-cols-3 gap-2 pt-0.5">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
                 <motion.button
@@ -209,7 +196,7 @@ export default function PasscodeGate({ onUnlock }) {
                   type="button"
                   whileTap={{ scale: 0.94 }}
                   onClick={() => handleDigitPress(digit)}
-                  className="flex h-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] text-lg font-extrabold text-white shadow-inner transition hover:bg-white/12 active:bg-fuchsia-500/25 touch-manipulation"
+                  className="flex h-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-lg font-bold text-white transition hover:bg-white/10 active:bg-amber-300/20 touch-manipulation"
                 >
                   {digit}
                 </motion.button>
@@ -222,7 +209,7 @@ export default function PasscodeGate({ onUnlock }) {
                   setError('');
                   setPin('');
                 }}
-                className="flex h-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-xs font-bold uppercase tracking-wider text-white/65 hover:bg-white/10 touch-manipulation"
+                className="flex h-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] text-[11px] font-bold uppercase tracking-wider text-white/55 hover:bg-white/10 touch-manipulation"
               >
                 Limpiar
               </motion.button>
@@ -230,7 +217,7 @@ export default function PasscodeGate({ onUnlock }) {
                 type="button"
                 whileTap={{ scale: 0.94 }}
                 onClick={() => handleDigitPress('0')}
-                className="flex h-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] text-lg font-extrabold text-white shadow-inner transition hover:bg-white/12 active:bg-fuchsia-500/25 touch-manipulation"
+                className="flex h-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-lg font-bold text-white transition hover:bg-white/10 active:bg-amber-300/20 touch-manipulation"
               >
                 0
               </motion.button>
@@ -239,7 +226,7 @@ export default function PasscodeGate({ onUnlock }) {
                 aria-label="Borrar dígito"
                 whileTap={{ scale: 0.94 }}
                 onClick={handleBackspace}
-                className="flex h-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] text-white/85 transition hover:bg-white/12 active:bg-rose-500/25 touch-manipulation"
+                className="flex h-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-white/80 transition hover:bg-white/10 active:bg-rose-500/20 touch-manipulation"
               >
                 <Delete className="h-5 w-5" />
               </motion.button>

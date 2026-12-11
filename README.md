@@ -2,10 +2,11 @@
 
 **CHISPA** es una aplicación web progresiva (PWA) pensada para jugar en grupo entre amigos desde **iPhone** y **Android**, gratis y sin pasar por App Store ni Play Store.
 
-Incluye 3 juegos sincronizados por internet en tiempo real:
-- 🕵️ **El Impostor**: palabras secretas, pistas opcionales, temporizador de debate, primer turno automático y votación secreta.
+Incluye 4 experiencias sincronizadas por internet en tiempo real con estética *Private Lounge*:
+- 🃏 **Cartas de Noche**: retos, verdades, prendas y desafíos relámpago personalizados con los nombres de la sala, racha y puntos.
+- 🍾 **La Botella**: ruleta con botella de cristal tallado sincronizada en tiempo real entre todos los dispositivos (Verdad, Reto o Prenda).
+- 🕵️ **El Impostor**: palabras secretas, pistas sutiles opcionales, temporizador de debate, primer turno automático y votación secreta.
 - 🎭 **¿Quién lo dijo?**: confesiones anónimas con niveles o pregunta personalizada, votación y bono *Maestro del engaño*.
-- 🃏 **Cartas de Fiesta**: retos, verdades, prendas y desafíos relámpago con racha de fiesta y puntos.
 
 ---
 

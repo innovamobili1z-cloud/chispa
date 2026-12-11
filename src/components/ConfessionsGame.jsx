@@ -22,7 +22,12 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
     if (g.phase === 'write') setText('');
     if (g.phase === 'reveal_one') {
       sound.reveal();
-      confetti({ particleCount: 45, spread: 60, origin: { y: 0.7 } });
+      confetti({
+        particleCount: 45,
+        spread: 60,
+        origin: { y: 0.65 },
+        colors: ['#f5dba3', '#e4c17a', '#c084fc'],
+      });
     }
   }, [g.phase, g.currentIndex]);
 
@@ -39,7 +44,7 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
       : null;
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-3.5 pb-6">
       {/* Header Banner */}
       <div className="glass-panel overflow-hidden rounded-3xl">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
@@ -47,13 +52,13 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
             <img
               src="/assets/game-confessions.png"
               alt="¿Quién lo dijo?"
-              className="h-12 w-16 shrink-0 rounded-2xl border border-fuchsia-400/30 object-cover"
+              className="h-12 w-16 shrink-0 rounded-2xl border border-amber-200/25 object-cover"
             />
             <div className="min-w-0">
-              <span className="block truncate text-[11px] font-bold uppercase tracking-wider text-pink-300">
-                Anónimo • {g.isCustomPrompt ? 'Pregunta personalizada' : `Nivel ${g.level.replace('_', ' ')}`}
+              <span className="block truncate text-[10px] font-bold uppercase tracking-[0.16em] text-amber-200/80">
+                Anónimo • {g.isCustomPrompt ? 'Pregunta del anfitrión' : `Nivel ${g.level.replace('_', ' ')}`}
               </span>
-              <h2 className="font-display truncate text-lg font-extrabold text-white">
+              <h2 className="font-display truncate text-lg font-bold text-white">
                 ¿Quién lo dijo?
               </h2>
             </div>
@@ -67,9 +72,9 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
                 sound.pop();
                 sendMsg('return_lobby');
               }}
-              className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 px-3.5 text-xs font-bold text-white/90 hover:bg-white/20 touch-manipulation"
+              className="flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-2xl border border-white/15 bg-white/[0.07] px-3.5 text-xs font-bold text-white/90 hover:bg-white/15 touch-manipulation"
             >
-              <Home className="h-4 w-4" /> Salir
+              <Home className="h-3.5 w-3.5" /> Salir
             </motion.button>
           )}
         </div>
@@ -78,32 +83,32 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
       {/* Write Phase */}
       {g.phase === 'write' && (
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="space-y-4"
+          className="space-y-3.5"
         >
-          <div className="rounded-3xl border border-pink-400/35 bg-gradient-to-br from-fuchsia-950/85 via-[#21103a] to-[#131129] p-5 shadow-xl">
+          <div className="glass-panel rounded-3xl p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-widest text-pink-300">
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-200/80">
                 Pregunta secreta
               </span>
               {g.isCustomPrompt && (
-                <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200">
-                  ✨ Del anfitrión
+                <span className="rounded-full border border-amber-200/25 bg-amber-300/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
+                  Del anfitrión
                 </span>
               )}
             </div>
-            <p className="mt-2 text-lg font-extrabold leading-snug text-white">{g.prompt}</p>
+            <p className="font-display mt-2 text-lg font-bold leading-snug text-white">{g.prompt}</p>
           </div>
 
           {g.hasSubmitted ? (
-            <div className="rounded-3xl border border-emerald-400/35 bg-emerald-500/10 p-5 text-center">
-              <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
-              <h3 className="mt-2 text-base font-extrabold text-white">
-                ¡Confesión enviada en secreto!
+            <div className="glass-panel rounded-3xl border-emerald-300/25 p-5 text-center">
+              <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-300" />
+              <h3 className="mt-2 text-base font-bold text-white">
+                Confesión enviada en secreto
               </h3>
-              <p className="mt-1 text-xs text-white/75">
-                Esperando al resto: {g.submittedIds.length} / {connectedCount} listos
+              <p className="mt-1 text-xs text-white/65">
+                Esperando al resto de la mesa: {g.submittedIds.length} / {connectedCount} listos
               </p>
             </div>
           ) : (
@@ -113,8 +118,8 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
                 onChange={(e) => setText(e.target.value)}
                 maxLength={180}
                 rows={3}
-                placeholder="Escribe tu respuesta anónima aquí... (nadie sabrá que fuiste tú hasta revelar)"
-                className="w-full rounded-2xl border border-white/15 bg-black/35 p-4 text-sm text-white placeholder-white/40 outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-500/20"
+                placeholder="Escribe tu confesión anónima aquí... nadie sabrá que fuiste tú hasta revelar."
+                className="w-full rounded-2xl border border-white/15 bg-black/40 p-4 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-300/60"
               />
               <div className="flex items-center justify-between px-1 text-[11px] text-white/45">
                 <span>100% anónimo</span>
@@ -124,7 +129,7 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
                 type="submit"
                 whileTap={{ scale: 0.97 }}
                 disabled={!text.trim()}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-violet-600 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-pink-500/25 disabled:opacity-40 touch-manipulation"
+                className="btn-champagne flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-extrabold disabled:opacity-40 touch-manipulation"
               >
                 <Send className="h-4 w-4" /> Enviar en secreto
               </motion.button>
@@ -136,7 +141,7 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
               type="button"
               whileTap={{ scale: 0.97 }}
               onClick={() => sendMsg('confession_force_guess')}
-              className="min-h-[46px] w-full rounded-2xl border border-white/15 bg-white/10 py-3 text-xs font-bold text-white/90 hover:bg-white/15 touch-manipulation"
+              className="min-h-[46px] w-full rounded-2xl border border-amber-200/20 bg-white/[0.06] py-3 text-xs font-bold text-amber-100 hover:bg-white/10 touch-manipulation"
             >
               Continuar con las {g.submittedIds.length} respuestas recibidas →
             </motion.button>
@@ -148,17 +153,17 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
       {(g.phase === 'guess' || g.phase === 'reveal_one') && g.currentItem && (
         <motion.div
           key={g.currentItem.id}
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="space-y-4"
+          className="space-y-3.5"
         >
-          <div className="text-center text-xs font-bold uppercase tracking-wider text-white/60">
+          <div className="text-center text-[11px] font-bold uppercase tracking-[0.16em] text-white/55">
             Confesión {g.currentIndex + 1} de {g.totalItems}
           </div>
 
-          <div className="glass-panel rounded-3xl p-6 text-center">
-            <div className="mb-2 text-2xl">💬</div>
-            <p className="font-display text-xl font-extrabold leading-snug text-white">
+          <div className="glass-panel relative rounded-3xl p-6 text-center">
+            <div className="pointer-events-none absolute inset-2.5 rounded-[20px] border border-amber-200/10" />
+            <p className="font-serif-luxury relative z-10 text-2xl font-semibold italic leading-snug text-amber-50">
               “{g.currentItem.text}”
             </p>
 
@@ -166,14 +171,14 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-4 flex flex-col items-center gap-2"
+                className="relative z-10 mt-4 flex flex-col items-center gap-2"
               >
-                <span className="inline-flex items-center gap-2 rounded-full bg-amber-400/20 px-4 py-1.5 text-sm font-extrabold text-amber-200 ring-1 ring-amber-400/40">
+                <span className="inline-flex items-center gap-2 rounded-full border border-amber-200/35 bg-amber-300/15 px-4 py-1.5 text-sm font-bold text-amber-100">
                   Lo escribió: {author.avatar} {author.name}
                 </span>
 
                 {g.currentItem.blufferBonus && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-fuchsia-500/25 px-3 py-1 text-xs font-extrabold text-fuchsia-200 ring-1 ring-fuchsia-400/40">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/35 bg-violet-500/20 px-3 py-1 text-xs font-bold text-violet-100">
                     <Theater className="h-3.5 w-3.5" /> Maestro del engaño (+1 pt)
                   </span>
                 )}
@@ -183,8 +188,8 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
 
           {g.phase === 'guess' && (
             <>
-              <p className="text-center text-xs font-medium text-white/75">
-                ¿Quién crees que escribió esto? ({g.currentItem.votedIds.length}/{connectedCount} votos)
+              <p className="text-center text-xs text-white/70">
+                ¿Quién escribió esta confesión? ({g.currentItem.votedIds.length}/{connectedCount} votos)
               </p>
               <div className="grid grid-cols-2 gap-2.5">
                 {room.players.map((p) => {
@@ -200,8 +205,8 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
                       }}
                       className={`flex min-h-[52px] items-center gap-2.5 rounded-2xl border p-3 text-left transition touch-manipulation ${
                         selected
-                          ? 'border-pink-400 bg-pink-500/25 shadow-lg shadow-pink-500/20'
-                          : 'border-white/12 bg-white/[0.05] hover:bg-white/10'
+                          ? 'border-amber-300 bg-amber-300/15 shadow-lg'
+                          : 'border-white/10 bg-white/[0.04] hover:bg-white/10'
                       }`}
                     >
                       <span className="text-2xl">{p.avatar}</span>
@@ -210,7 +215,7 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
                           {p.name}
                         </span>
                         {selected && (
-                          <span className="text-[10px] font-bold text-pink-200">Tu voto ✓</span>
+                          <span className="text-[10px] font-bold text-amber-200">Tu voto ✓</span>
                         )}
                       </div>
                     </motion.button>
@@ -222,7 +227,7 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
                   type="button"
                   whileTap={{ scale: 0.97 }}
                   onClick={() => sendMsg('confession_reveal')}
-                  className="min-h-[46px] w-full rounded-2xl border border-white/15 bg-white/10 py-3 text-xs font-bold text-white hover:bg-white/15 touch-manipulation"
+                  className="min-h-[46px] w-full rounded-2xl border border-amber-200/20 bg-white/[0.06] py-3 text-xs font-bold text-amber-100 hover:bg-white/10 touch-manipulation"
                 >
                   Revelar quién fue →
                 </motion.button>
@@ -232,11 +237,10 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
 
           {g.phase === 'reveal_one' && (
             <div className="space-y-3">
-              {/* Vote Pills */}
               {g.currentItem.votes && Object.keys(g.currentItem.votes).length > 0 && (
-                <div className="glass-panel rounded-2xl p-4">
-                  <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-white/60">
-                    Así votó el grupo
+                <div className="glass-panel rounded-2xl p-3.5">
+                  <h4 className="mb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-white/55">
+                    Así votó la mesa
                   </h4>
                   <div className="flex flex-wrap gap-1.5">
                     {Object.entries(g.currentItem.votes).map(([voterId, guessedId]) => {
@@ -261,9 +265,8 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
                 </div>
               )}
 
-              {/* Scoreboard */}
-              <div className="glass-panel rounded-2xl p-4">
-                <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase text-white/60">
+              <div className="glass-panel rounded-2xl p-3.5">
+                <h4 className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.15em] text-white/55">
                   <Sparkles className="h-3.5 w-3.5 text-amber-300" /> Puntos actuales
                 </h4>
                 <div className="space-y-1.5">
@@ -277,12 +280,12 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
                             <span>{p.avatar}</span>
                             <span className="font-semibold text-white">{p.name}</span>
                             {isMvp && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-black text-amber-200">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-300/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
                                 <Crown className="h-3 w-3" /> MVP
                               </span>
                             )}
                           </span>
-                          <span className="font-bold text-amber-300">{p.score} pts</span>
+                          <span className="font-bold text-amber-200">{p.score} pts</span>
                         </div>
                       );
                     })}
@@ -297,7 +300,7 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
                     sound.pop();
                     sendMsg('confession_next');
                   }}
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-violet-600 py-3.5 text-sm font-extrabold text-white shadow-lg touch-manipulation"
+                  className="btn-champagne flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-extrabold touch-manipulation"
                 >
                   {g.currentIndex + 1 < g.totalItems
                     ? 'Siguiente confesión'
