@@ -32,25 +32,25 @@ export default function FloatingReactions({ reactions, onSend }) {
         </AnimatePresence>
       </div>
 
-      {/* Inline normal-flow reaction dock — NEVER position:fixed, so it can NEVER cover buttons */}
-      <div
-        data-testid="reactions-dock"
-        className="relative z-10 mx-auto mt-4 flex w-full max-w-sm items-center justify-between gap-1 rounded-full border border-amber-200/15 bg-[#121122]/90 px-3 py-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.5)] backdrop-blur-xl"
-      >
-        <span className="pl-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-200/55">
-          Reaccionar
+      {/* Centered, symmetric 6-column inline reaction bar — fits 320px–430px phones with zero edge overflow */}
+      <div className="relative z-10 mx-auto mt-4 w-full max-w-xs text-center">
+        <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.2em] text-amber-200/45">
+          Reacciones en vivo
         </span>
-        <div className="flex items-center gap-0.5">
+        <div
+          data-testid="reactions-dock"
+          className="grid grid-cols-6 place-items-center gap-1 rounded-full border border-amber-200/15 bg-[#121122]/90 px-2.5 py-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.5)] backdrop-blur-xl"
+        >
           {EMOJIS.map((emoji) => (
             <motion.button
               key={emoji}
               type="button"
-              whileTap={{ scale: 1.28 }}
+              whileTap={{ scale: 1.25 }}
               onClick={() => {
                 sound.pop();
                 onSend(emoji);
               }}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg transition hover:bg-white/10 active:bg-amber-300/20 touch-manipulation"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-lg transition hover:bg-white/10 active:bg-amber-300/20"
               aria-label={`Reaccionar ${emoji}`}
             >
               {emoji}

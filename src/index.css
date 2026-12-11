@@ -7,14 +7,24 @@
     --chispa-gold: #e4c17a;
   }
 
-  html,
+  /* IMPORTANT: Never put overflow-x: hidden on BOTH html and body — that locks vertical touch scroll on Android WebAPK/Chrome! */
+  html {
+    background-color: #07070d;
+    color: #f8f7f4;
+    height: auto;
+    min-height: 100%;
+    scroll-behavior: smooth;
+  }
+
   body {
     background-color: #07070d;
     color: #f8f7f4;
-    overscroll-behavior-y: contain;
+    min-height: 100dvh;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     -webkit-tap-highlight-color: transparent;
     font-family: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    overflow-x: hidden;
   }
 
   h1, h2, h3, .font-display {
@@ -32,17 +42,17 @@
 }
 
 .pb-safe {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
 }
 
 .glass-panel {
-  background: linear-gradient(160deg, rgba(24, 22, 42, 0.86) 0%, rgba(12, 11, 22, 0.94) 100%);
-  border: 1px solid rgba(232, 203, 148, 0.14);
+  background: linear-gradient(160deg, rgba(24, 22, 42, 0.88) 0%, rgba(12, 11, 22, 0.95) 100%);
+  border: 1px solid rgba(232, 203, 148, 0.15);
   box-shadow:
-    0 24px 54px rgba(0, 0, 0, 0.65),
+    0 20px 48px rgba(0, 0, 0, 0.65),
     inset 0 1px 0 rgba(255, 245, 224, 0.09);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
 }
 
 .glass-pill {
@@ -56,7 +66,7 @@
   background: linear-gradient(135deg, #f5dba3 0%, #e1b868 50%, #c59341 100%);
   color: #120e07;
   box-shadow:
-    0 12px 28px rgba(225, 184, 104, 0.22),
+    0 10px 24px rgba(225, 184, 104, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
@@ -69,23 +79,6 @@
   border: 1px solid rgba(232, 203, 148, 0.25);
   color: #f6ead4;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-}
-
-.perspective-1000 {
-  perspective: 1200px;
-}
-
-.preserve-3d {
-  transform-style: preserve-3d;
-}
-
-.backface-hidden {
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-.rotate-y-180 {
-  transform: rotateY(180deg);
 }
 
 @keyframes blobFloat {

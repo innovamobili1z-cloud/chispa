@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { sound } from '../utils/sound';
 
-export default function ConfessionsGame({ room, isHost, sendMsg }) {
+export default function ConfessionsGame({ room, isHost, sendMsg, onRequestExit }) {
   const g = room.game;
   const [text, setText] = useState('');
   const connectedCount = Math.max(1, room.players.filter((p) => p.connected).length);
@@ -47,36 +47,35 @@ export default function ConfessionsGame({ room, isHost, sendMsg }) {
     <div className="space-y-3.5 pb-6">
       {/* Header Banner */}
       <div className="glass-panel overflow-hidden rounded-3xl">
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="flex items-center justify-between gap-2.5 px-3.5 py-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <img
               src="/assets/game-confessions.png"
               alt="¿Quién lo dijo?"
-              className="h-12 w-16 shrink-0 rounded-2xl border border-amber-200/25 object-cover"
+              className="h-10 w-10 shrink-0 rounded-xl border border-amber-200/25 object-cover"
             />
             <div className="min-w-0">
-              <span className="block truncate text-[10px] font-bold uppercase tracking-[0.16em] text-amber-200/80">
-                Anónimo • {g.isCustomPrompt ? 'Pregunta del anfitrión' : `Nivel ${g.level.replace('_', ' ')}`}
+              <span className="block truncate text-[10px] font-bold uppercase tracking-[0.12em] text-amber-200/80">
+                Anónimo • {g.isCustomPrompt ? 'Pregunta propia' : `Nivel ${g.level.replace('_', ' ')}`}
               </span>
-              <h2 className="font-display truncate text-lg font-bold text-white">
+              <h2 className="font-display text-base font-bold leading-tight text-white sm:text-lg">
                 ¿Quién lo dijo?
               </h2>
             </div>
           </div>
 
-          {isHost && (
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.95 }}
-              onClick={() => {
-                sound.pop();
-                sendMsg('return_lobby');
-              }}
-              className="flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-2xl border border-white/15 bg-white/[0.07] px-3.5 text-xs font-bold text-white/90 hover:bg-white/15 touch-manipulation"
-            >
-              <Home className="h-3.5 w-3.5" /> Salir
-            </motion.button>
-          )}
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            onClick={() => {
+              sound.pop();
+              if (onRequestExit) onRequestExit();
+              else if (isHost) sendMsg('return_lobby');
+            }}
+            className="flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/[0.07] px-3 text-xs font-bold text-white/90 hover:bg-white/15"
+          >
+            <Home className="h-3.5 w-3.5" /> Salir
+          </motion.button>
         </div>
       </div>
 

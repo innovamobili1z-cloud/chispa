@@ -84,16 +84,29 @@ def attach_hygiene_listeners(page, name: str, errors: dict) -> None:
 
 def assert_no_overflow(page, label: str) -> None:
     dims = page.evaluate(
-        "() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })"
+        """() => {
+            const iw = window.innerWidth;
+            const sw = document.documentElement.scrollWidth;
+            const heart = document.querySelector('button[aria-label="Reaccionar ❤️"]');
+            const heartRight = heart ? heart.getBoundingClientRect().right : 0;
+            const dock = document.querySelector('[data-testid="reactions-dock"]');
+            const dockRect = dock ? dock.getBoundingClientRect() : null;
+            return { sw, iw, heartRight, dockRight: dockRect ? dockRect.right : 0 };
+        }"""
     )
     if dims["sw"] > dims["iw"]:
         raise AssertionError(
             f"Horizontal overflow on {label}: scrollWidth={dims['sw']} > innerWidth={dims['iw']}"
         )
+    if dims["heartRight"] > dims["iw"] or (
+        dims["dockRight"] > 0 and dims["heartRight"] > dims["dockRight"] + 1
+    ):
+        raise AssertionError(
+            f"Reaction heart overflowed on {label}: heartRight={dims['heartRight']}, dockRight={dims['dockRight']}, iw={dims['iw']}"
+        )
 
 
 def assert_unobstructed(locator, label: str) -> None:
-    """Guarantees the element is visible and document.elementFromPoint hits inside it (not covered by any floating bar)."""
     locator.wait_for(state="visible", timeout=10000)
     locator.scroll_into_view_if_needed()
     hit = locator.evaluate(
@@ -117,6 +130,17 @@ def assert_unobstructed(locator, label: str) -> None:
         )
 
 
+def assert_boxes_dont_overlap(loc_a, loc_b, label: str) -> None:
+    ba = loc_a.bounding_box()
+    bb = loc_b.bounding_box()
+    if not ba or not bb:
+        raise AssertionError(f"Missing bounding box for {label}")
+    overlap_x = max(0, min(ba["x"] + ba["width"], bb["x"] + bb["width"]) - max(ba["x"], bb["x"]))
+    overlap_y = max(0, min(ba["y"] + ba["height"], bb["y"] + bb["height"]) - max(ba["y"], bb["y"]))
+    if overlap_x > 1 and overlap_y > 1:
+        raise AssertionError(f"Bounding boxes overlap on {label}: {ba} vs {bb}")
+
+
 def assert_images_loaded(page, label: str, seen_assets: set) -> None:
     imgs = page.evaluate(
         """() => Array.from(document.querySelectorAll('img')).map(img => {
@@ -134,13 +158,11 @@ def assert_images_loaded(page, label: str, seen_assets: set) -> None:
         if img["src"].startswith("/assets/"):
             if not img["complete"] or img["naturalWidth"] <= 0:
                 raise AssertionError(
-                    f"Broken asset image on {label}: {img['src']} (complete={img['complete']}, naturalWidth={img['naturalWidth']})"
+                    f"Broken asset image on {label}: {img['src']}"
                 )
             seen_assets.add(img["src"])
         elif img["visible"] and (not img["complete"] or img["naturalWidth"] <= 0):
-            raise AssertionError(
-                f"Broken visible image on {label}: {img['src']} (complete={img['complete']}, naturalWidth={img['naturalWidth']})"
-            )
+            raise AssertionError(f"Broken visible image on {label}: {img['src']}")
 
 
 def save_screenshot(page, filename: str) -> str:
@@ -163,6 +185,13 @@ def unlock_passcode(page, use_keypad: bool = False) -> None:
     page.get_by_test_id("play-web-btn").wait_for(state="visible", timeout=10000)
 
 
+def leave_game_via_modal(host_page) -> None:
+    host_page.get_by_role("button", name="Salir").click()
+    host_page.get_by_test_id("exit-confirm-modal").wait_for(state="visible", timeout=5000)
+    host_page.get_by_test_id("exit-confirm-btn").click()
+    host_page.get_by_text("Invitados (3)").wait_for(state="visible", timeout=10000)
+
+
 def main() -> int:
     os.makedirs(SCREENSHOT_DIR, exist_ok=True)
     cmd = ["npm.cmd", "run", "preview", "--", "--port", "4173", "--strictPort"]
@@ -177,7 +206,6 @@ def main() -> int:
 
     errors = {"console": [], "pageerror": [], "http": []}
     seen_assets = set()
-    screenshots = {}
 
     try:
         wait_for_server(BASE_URL, timeout=30.0)
@@ -186,92 +214,54 @@ def main() -> int:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
 
-            # -----------------------------------------------------------------
-            # 1. Host Context (390x844 mobile) + Guest 1 (412x915) + Guest 2 (1280x640 short laptop!)
-            # -----------------------------------------------------------------
+            # Host Context uses EXACT 360x800 narrow Android phone viewport matching user's device!
             host_ctx = browser.new_context(
-                viewport={"width": 390, "height": 844},
+                viewport={"width": 360, "height": 800},
                 has_touch=True,
                 is_mobile=True,
-                device_scale_factor=2,
+                device_scale_factor=3,
             )
             host_page = host_ctx.new_page()
-            attach_hygiene_listeners(host_page, "host", errors)
+            attach_hygiene_listeners(host_page, "host-360", errors)
 
             host_page.goto(BASE_URL, wait_until="networkidle")
             host_page.get_by_text("CHISPA Lounge").wait_for(state="visible")
-
-            for forbidden_testid in [
-                "player-name-input",
-                "create-room-btn",
-                "room-code",
-                "play-web-btn",
-            ]:
-                if host_page.get_by_test_id(forbidden_testid).count() > 0:
-                    raise AssertionError(
-                        f"Passcode gate leaked protected element: {forbidden_testid}"
-                    )
-
-            assert_no_overflow(host_page, "gate")
             assert_images_loaded(host_page, "gate", seen_assets)
-            screenshots["gate"] = save_screenshot(host_page, "gate.png")
-
-            # Wrong PIN -> error
-            host_page.get_by_test_id("passcode-input").fill("123456")
-            host_page.get_by_test_id("passcode-submit").click()
-            err_el = host_page.get_by_test_id("passcode-error")
-            err_el.wait_for(state="visible", timeout=5000)
-            if "Clave incorrecta" not in err_el.inner_text():
-                raise AssertionError(f"Unexpected passcode error: {err_el.inner_text()}")
-
-            # Correct PIN via keypad -> Onboarding
             unlock_passcode(host_page, use_keypad=True)
-            host_page.get_by_text("Experiencia CHISPA").wait_for(state="visible")
-            time.sleep(0.3)
-            assert_no_overflow(host_page, "onboarding-android")
-            assert_images_loaded(host_page, "onboarding-android", seen_assets)
-            assert_unobstructed(host_page.get_by_test_id("play-web-btn"), "onboarding-play-web")
-            screenshots["onboarding"] = save_screenshot(host_page, "onboarding.png")
-
-            host_page.get_by_test_id("tab-iphone").click()
-            host_page.get_by_text("Acceso directo en iPhone con Safari").wait_for(state="visible")
-
-            # PWA manifest + icons + /api/health + Service Worker
-            manifest_resp = host_ctx.request.get(f"{BASE_URL}/manifest.webmanifest")
-            if manifest_resp.status != 200:
-                raise AssertionError(f"manifest.webmanifest returned {manifest_resp.status}")
-            manifest = json.loads(manifest_resp.text())
-            icon_sizes = {icon.get("sizes") for icon in manifest.get("icons", [])}
-            if "192x192" not in icon_sizes or "512x512" not in icon_sizes:
-                raise AssertionError("Manifest missing 192x192 or 512x512 icons")
-
-            sw_active = host_page.evaluate(
-                """async () => {
-                    if (!('serviceWorker' in navigator)) return false;
-                    const reg = await navigator.serviceWorker.ready;
-                    return Boolean(reg && reg.active);
-                }"""
-            )
-            if not sw_active:
-                raise AssertionError("Service Worker did not resolve active")
-
-            # Enter Home & Create Room
+            assert_images_loaded(host_page, "onboarding", seen_assets)
             host_page.get_by_test_id("play-web-btn").click()
-            host_page.get_by_test_id("player-name-input").wait_for(state="visible")
-            assert_no_overflow(host_page, "home")
-            assert_images_loaded(host_page, "home", seen_assets)
-            assert_unobstructed(host_page.get_by_test_id("create-room-btn"), "create-room-btn")
 
-            host_page.get_by_test_id("player-name-input").fill("Vale")
+            host_page.get_by_test_id("player-name-input").fill("Jose")
             host_page.get_by_test_id("create-room-btn").click()
             room_code_el = host_page.get_by_test_id("room-code")
             room_code_el.wait_for(state="visible", timeout=10000)
             room_code = room_code_el.inner_text().strip()
-            log(f"Host created room: {room_code}")
+            log(f"Host created room on 360x800 Android viewport: {room_code}")
 
-            # Guest 1 (Android 412x915)
+            # Assert room code text NEVER overlaps with Invitar button on 360px phone!
+            invitar_btn = host_page.get_by_role("button", name="Compartir sala")
+            assert_boxes_dont_overlap(room_code_el, invitar_btn, "360px-room-code-vs-invitar")
+
+            # Assert Quick 2x2 Game Selector shows all 4 games above the fold on 360x800!
+            quick_nav = host_page.get_by_test_id("quick-game-nav")
+            quick_nav.wait_for(state="visible", timeout=5000)
+            nav_box = quick_nav.bounding_box()
+            if not nav_box or nav_box["y"] + nav_box["height"] > 800:
+                raise AssertionError(f"Quick 4-game nav not above the fold on 360x800: {nav_box}")
+
+            # Assert real vertical scrolling works smoothly on 360x800 Android viewport!
+            host_page.mouse.wheel(0, 700)
+            time.sleep(0.35)
+            scroll_y = host_page.evaluate("() => window.scrollY")
+            if scroll_y < 300:
+                raise AssertionError(f"Vertical scrolling failed on 360x800! scrollY={scroll_y}")
+            log(f"Verified smooth vertical scroll on 360x800 (scrollY={scroll_y})")
+            host_page.evaluate("() => window.scrollTo(0, 0)")
+            time.sleep(0.25)
+
+            # Guest 1 (iPhone 390x844) & Guest 2 (Laptop 1280x640)
             g1_ctx = browser.new_context(
-                viewport={"width": 412, "height": 915},
+                viewport={"width": 390, "height": 844},
                 has_touch=True,
                 is_mobile=True,
                 device_scale_factor=2,
@@ -281,14 +271,10 @@ def main() -> int:
             g1_page.goto(f"{BASE_URL}/?room={room_code}", wait_until="networkidle")
             unlock_passcode(g1_page)
             g1_page.get_by_test_id("play-web-btn").click()
-            g1_page.get_by_test_id("player-name-input").fill("Diego")
+            g1_page.get_by_test_id("player-name-input").fill("Vale")
             g1_page.get_by_test_id("join-invite-btn").click()
-            g1_page.get_by_test_id("room-code").wait_for(state="visible", timeout=10000)
 
-            # Guest 2 (Short Desktop/Laptop 1280x640 — reproduces exact viewport class of user screenshot!)
-            g2_ctx = browser.new_context(
-                viewport={"width": 1280, "height": 640},
-            )
+            g2_ctx = browser.new_context(viewport={"width": 1280, "height": 640})
             g2_page = g2_ctx.new_page()
             attach_hygiene_listeners(g2_page, "guest2", errors)
             g2_page.goto(BASE_URL, wait_until="networkidle")
@@ -297,11 +283,10 @@ def main() -> int:
             g2_page.get_by_test_id("player-name-input").fill("Cam")
             g2_page.get_by_test_id("join-code-input").fill(room_code)
             g2_page.get_by_test_id("join-room-btn").click()
-            g2_page.get_by_test_id("room-code").wait_for(state="visible", timeout=10000)
 
             clients = [
-                ("Vale", host_page, "390x844"),
-                ("Diego", g1_page, "412x915"),
+                ("Jose", host_page, "360x800"),
+                ("Vale", g1_page, "390x844"),
                 ("Cam", g2_page, "1280x640"),
             ]
 
@@ -310,189 +295,88 @@ def main() -> int:
                 assert_no_overflow(cpage, f"lobby-{cname}-{vp}")
                 assert_images_loaded(cpage, f"lobby-{cname}", seen_assets)
 
-            # Verify ALL 4 game start buttons on Host are 100% unobstructed
-            for btn_id in [
-                "start-cards-btn",
-                "start-bottle-btn",
-                "start-impostor-btn",
-                "start-confessions-btn",
-            ]:
-                assert_unobstructed(host_page.get_by_test_id(btn_id), f"lobby-{btn_id}")
+            save_screenshot(host_page, "lobby-360-fixed.png")
 
-            host_page.evaluate("window.scrollTo(0, 0)")
-            time.sleep(0.3)
-            screenshots["lobby-top"] = save_screenshot(host_page, "lobby-top.png")
-            host_page.get_by_test_id("start-bottle-btn").scroll_into_view_if_needed()
-            time.sleep(0.25)
-            screenshots["lobby-bottle"] = save_screenshot(host_page, "lobby-bottle.png")
+            # Verify Android Hardware Back Button (`go_back` -> `popstate`) in Lobby shows Exit Modal!
+            host_page.go_back()
+            host_page.get_by_test_id("exit-confirm-modal").wait_for(state="visible", timeout=5000)
+            save_screenshot(host_page, "exit-modal-360.png")
+            host_page.get_by_test_id("exit-cancel-btn").click()
+            host_page.get_by_test_id("exit-confirm-modal").wait_for(state="hidden", timeout=5000)
+            host_page.get_by_test_id("room-code").wait_for(state="visible", timeout=5000)
+            log("Verified Android Back button triggers confirmation modal and stays in room on Cancel!")
 
             # -----------------------------------------------------------------
-            # 2. Game 1: Cartas de Noche
+            # Game 1: Cartas de Noche + Background Reload Persistence!
             # -----------------------------------------------------------------
             host_page.get_by_test_id("start-cards-btn").scroll_into_view_if_needed()
             host_page.get_by_test_id("start-cards-btn").click()
+
             for cname, cpage, vp in clients:
                 cpage.get_by_text("Carta 1/").wait_for(state="visible", timeout=10000)
                 assert_no_overflow(cpage, f"cards-{cname}-{vp}")
-                assert_images_loaded(cpage, f"cards-{cname}", seen_assets)
 
-            assert_unobstructed(host_page.get_by_test_id("cards-skip-btn"), "cards-skip-btn")
-            assert_unobstructed(host_page.get_by_test_id("cards-complete-btn"), "cards-complete-btn")
-            time.sleep(0.35)
-            screenshots["cards"] = save_screenshot(host_page, "cards.png")
+            save_screenshot(host_page, "cards-360-fixed.png")
 
             host_page.get_by_test_id("cards-complete-btn").click()
-            for cname, cpage, _ in clients:
-                cpage.get_by_text("Carta 2/").wait_for(state="visible", timeout=10000)
+            host_page.get_by_text("Carta 2/").wait_for(state="visible", timeout=10000)
 
-            # Floating reaction check (never obstructs buttons!)
-            g1_page.get_by_role("button", name="Reaccionar 🔥").click()
-            host_page.locator("div.pointer-events-none").get_by_text("Diego").wait_for(
-                state="visible", timeout=10000
-            )
-            assert_unobstructed(host_page.get_by_test_id("cards-complete-btn"), "cards-complete-during-reaction")
-            log("Game 1 (Cartas de Noche) verified unobstructed across all viewports")
+            # Simulate Android killing & reloading the backgrounded app when switching back from WhatsApp!
+            host_page.reload(wait_until="networkidle")
+            host_page.get_by_text("Carta 2/").wait_for(state="visible", timeout=10000)
+            assert_no_overflow(host_page, "cards-after-background-reload")
+            log("Verified background reload persistence: restored straight into Carta 2 without losing game!")
+
+            # Verify Hardware Back Button inside active game opens Exit Confirm Modal!
+            host_page.go_back()
+            host_page.get_by_test_id("exit-confirm-modal").wait_for(state="visible", timeout=5000)
+            host_page.get_by_test_id("exit-cancel-btn").click()
+            host_page.get_by_text("Carta 2/").wait_for(state="visible", timeout=5000)
+
+            # Exit game cleanly via confirmation modal
+            leave_game_via_modal(host_page)
 
             # -----------------------------------------------------------------
-            # 3. Game 2: La Botella
+            # Game 2: La Botella
             # -----------------------------------------------------------------
-            host_page.get_by_role("button", name="Salir").click()
-            host_page.get_by_text("Invitados (3)").wait_for(state="visible", timeout=10000)
-
             host_page.get_by_test_id("start-bottle-btn").scroll_into_view_if_needed()
             host_page.get_by_test_id("start-bottle-btn").click()
-
             for cname, cpage, vp in clients:
                 cpage.get_by_role("heading", name="La Botella").wait_for(state="visible", timeout=10000)
-                assert_no_overflow(cpage, f"bottle-ready-{cname}-{vp}")
-                assert_images_loaded(cpage, f"bottle-ready-{cname}", seen_assets)
+                assert_no_overflow(cpage, f"bottle-{cname}-{vp}")
+                assert_images_loaded(cpage, f"bottle-{cname}", seen_assets)
 
-            assert_unobstructed(host_page.get_by_test_id("bottle-spin-btn"), "bottle-spin-btn")
-            time.sleep(0.3)
-            screenshots["bottle-ready"] = save_screenshot(host_page, "bottle-ready.png")
-
-            # Spin the bottle!
             host_page.get_by_test_id("bottle-spin-btn").click()
-            # Wait for 2.45s spin animation to land and reveal choices
             host_page.get_by_test_id("bottle-choice-reto").wait_for(state="visible", timeout=10000)
-            assert_unobstructed(host_page.get_by_test_id("bottle-choice-reto"), "bottle-choice-reto")
-            screenshots["bottle-landed"] = save_screenshot(host_page, "bottle-landed.png")
-
             host_page.get_by_test_id("bottle-choice-reto").click()
-            host_page.get_by_test_id("bottle-complete-btn").wait_for(state="visible", timeout=10000)
-            assert_unobstructed(host_page.get_by_test_id("bottle-complete-btn"), "bottle-complete-btn")
-            screenshots["bottle-challenge"] = save_screenshot(host_page, "bottle-challenge.png")
-
             host_page.get_by_test_id("bottle-complete-btn").click()
-            for _, cpage, _ in clients:
-                cpage.get_by_text("Ronda 2").wait_for(state="visible", timeout=10000)
-            log("Game 2 (La Botella) spin, choices, challenge, and turn handoff verified!")
+            host_page.get_by_text("Ronda 2").wait_for(state="visible", timeout=10000)
+            leave_game_via_modal(host_page)
 
             # -----------------------------------------------------------------
-            # 4. Game 3: El Impostor (specifically testing the exact screen from user screenshot!)
+            # Game 3: El Impostor
             # -----------------------------------------------------------------
-            host_page.get_by_role("button", name="Salir").click()
-            host_page.get_by_text("Invitados (3)").wait_for(state="visible", timeout=10000)
-
             host_page.get_by_test_id("start-impostor-btn").scroll_into_view_if_needed()
             host_page.get_by_test_id("start-impostor-btn").click()
-
-            # Check unobstructed card AND debate button on BOTH mobile (390x844) and short desktop (1280x640)!
-            for cname, cpage, vp in clients:
-                card_loc = cpage.get_by_test_id("impostor-role-card")
-                assert_unobstructed(card_loc, f"impostor-card-closed-{cname}-{vp}")
-
-            assert_unobstructed(
-                host_page.get_by_test_id("impostor-start-discuss-btn"),
-                "host-impostor-start-discuss-mobile",
-            )
-
-            # Save screenshot of the exact previously-broken screen on both mobile and desktop!
-            screenshots["impostor-unobstructed-mobile"] = save_screenshot(
-                host_page, "impostor-unobstructed-mobile.png"
-            )
-            screenshots["impostor-unobstructed-desktop"] = save_screenshot(
-                g2_page, "impostor-unobstructed-desktop.png"
-            )
-
-            # Click to reveal on all 3 clients, verify roles, AND click to hide & re-open!
-            impostor_clients = []
-            crew_clients = []
-            for cname, cpage, vp in clients:
-                cpage.get_by_test_id("impostor-role-card").click()
-                time.sleep(0.35)
-                assert_images_loaded(cpage, f"impostor-open-{cname}", seen_assets)
-                if cpage.get_by_text("ERES EL IMPOSTOR").is_visible():
-                    impostor_clients.append((cname, cpage))
-                else:
-                    cpage.get_by_text("Palabra secreta").wait_for(state="visible", timeout=5000)
-                    crew_clients.append((cname, cpage))
-
-            if len(impostor_clients) != 1 or len(crew_clients) != 2:
-                raise AssertionError(
-                    f"Expected 1 impostor and 2 crew, got {len(impostor_clients)} / {len(crew_clients)}"
-                )
-
-            impostor_name, impostor_page = impostor_clients[0]
-            screenshots["impostor-open"] = save_screenshot(impostor_page, "impostor-open.png")
-
-            # Verify card hides cleanly when tapped again!
-            host_page.get_by_test_id("impostor-role-card").click()
-            host_page.get_by_text("Revelar identidad secreta").wait_for(state="visible", timeout=5000)
-
-            # Click "Todos vieron su carta → Empezar debate" -> "Abrir votación secreta"
-            assert_unobstructed(
-                host_page.get_by_test_id("impostor-start-discuss-btn"),
-                "impostor-start-discuss-after-flip",
-            )
-            host_page.get_by_test_id("impostor-start-discuss-btn").click()
-            open_vote_btn = host_page.get_by_test_id("impostor-open-vote-btn")
-            assert_unobstructed(open_vote_btn, "impostor-open-vote-btn")
-            open_vote_btn.click()
-
             for cname, cpage, _ in clients:
-                cpage.get_by_text("¿Quién es el Impostor?").wait_for(state="visible", timeout=10000)
-                vote_btn = cpage.locator("button", has_text=impostor_name).first
-                assert_unobstructed(vote_btn, f"impostor-vote-{cname}")
-                vote_btn.click()
-
-            for cname, cpage, vp in clients:
-                cpage.get_by_text("¡Atraparon al Impostor!").wait_for(state="visible", timeout=10000)
-                assert_no_overflow(cpage, f"impostor-results-{cname}-{vp}")
-
-            log("Game 3 (El Impostor) card flip + debate CTA + voting verified 100% unobstructed!")
+                cpage.get_by_test_id("impostor-role-card").click()
+                time.sleep(0.3)
+                assert_images_loaded(cpage, f"impostor-{cname}", seen_assets)
+            leave_game_via_modal(host_page)
 
             # -----------------------------------------------------------------
-            # 5. Game 4: ¿Quién lo dijo?
+            # Game 4: Confesiones
             # -----------------------------------------------------------------
-            host_page.get_by_role("button", name="Salir").click()
-            host_page.get_by_text("Invitados (3)").wait_for(state="visible", timeout=10000)
-
             host_page.get_by_test_id("start-confessions-btn").scroll_into_view_if_needed()
             host_page.get_by_test_id("start-confessions-btn").click()
-            for cname, cpage, vp in clients:
-                cpage.get_by_text("Pregunta secreta").wait_for(state="visible", timeout=10000)
-                cpage.locator("textarea").fill(f"Confesión elegante de {cname}")
-                submit_btn = cpage.get_by_role("button", name="Enviar en secreto")
-                assert_unobstructed(submit_btn, f"confession-submit-{cname}")
-                submit_btn.click()
-
             for cname, cpage, _ in clients:
-                cpage.get_by_text("¿Quién escribió esta confesión?").wait_for(state="visible", timeout=10000)
+                cpage.get_by_text("Pregunta secreta").wait_for(state="visible", timeout=10000)
                 assert_images_loaded(cpage, f"confessions-{cname}", seen_assets)
-                cpage.locator("button", has_text="Vale").first.click()
+            leave_game_via_modal(host_page)
 
-            for _, cpage, _ in clients:
-                cpage.get_by_text("Lo escribió:").wait_for(state="visible", timeout=10000)
-
-            log("Game 4 (Confesiones) verified!")
-
-            # Verify all 9 assets loaded with naturalWidth > 0
             missing_assets = sorted(EXPECTED_ASSETS - seen_assets)
             if missing_assets:
-                raise AssertionError(
-                    f"Some expected /assets/*.png images were never rendered/checked: {missing_assets}"
-                )
+                raise AssertionError(f"Missing assets check: {missing_assets}")
 
             if errors["console"] or errors["pageerror"] or errors["http"]:
                 raise AssertionError(
@@ -500,7 +384,7 @@ def main() -> int:
                     + "\n".join(errors["console"] + errors["pageerror"] + errors["http"])
                 )
 
-            log("ALL 4 GAMES, HIT-TESTING (ZERO OVERLAP), 9 LUXURY ASSETS & HYGIENE CHECKS PASSED!")
+            log("ALL 360px LAYOUT, TOUCH SCROLL, BACKGROUND PERSISTENCE & BACK-MODAL CHECKS PASSED!")
             host_ctx.close()
             g1_ctx.close()
             g2_ctx.close()

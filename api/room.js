@@ -9,7 +9,12 @@ import {
   needsPresenceSync,
   refreshRoomPresence,
 } from '../lib/gameEngine.js';
-import { createRoomInStore, getRoom, mutateRoom } from '../lib/roomStore.js';
+import {
+  createRoomInStore,
+  getRoom,
+  mutateRoom,
+  rehydrateRoomInStore,
+} from '../lib/roomStore.js';
 
 export default async function handler(req, res) {
   try {
@@ -108,6 +113,71 @@ export default async function handler(req, res) {
         }
         return sendJson(res, 200, {
           room: getPlayerView(result.room, resolvedPlayerId, now),
+          serverNow: now,
+        });
+      }
+
+      if (op === 'rehydrate') {
+        const playerId = String(body.playerId || '').trim();
+        if (!playerId || !body.snapshot?.code) {
+          return sendJson(res, 400, { error: 'Datos insuficientes para restaurar la sala.' });
+        }
+        const { room: baseRoom, existed } = await rehydrateRoomInStore(
+          body.snapshot,
+          {
+            playerId,
+            name: body.name,
+            avatar: body.avatar,
+            color: body.color,
+          },
+          now
+        );
+        let finalRoom = baseRoom;
+        if (existed) {
+          const joined = await mutateRoom(
+            baseRoom.code,
+            (draft, t) => ({
+              room: joinRoom(
+                draft,
+                {
+                  playerId,
+                  name: body.name,
+                  avatar: body.avatar,
+                  color: body.color,
+                },
+                t
+              ).room,
+            }),
+            now
+          );
+          if (!joined.error && joined.room) {
+            finalRoom = joined.room;
+          }
+        } else if (body.snapshot?.game?.type === 'cards' && finalRoom.hostId === playerId) {
+          // Automatically re-deal active cards deck at same level so active game doesn't drop
+          const started = await mutateRoom(
+            finalRoom.code,
+            (draft, t) =>
+              executeAction(
+                draft,
+                {
+                  playerId,
+                  type: 'start_game',
+                  payload: {
+                    gameType: 'cards',
+                    options: { level: body.snapshot.game.level || 'all' },
+                  },
+                },
+                t
+              ),
+            now
+          );
+          if (!started.error && started.room) {
+            finalRoom = started.room;
+          }
+        }
+        return sendJson(res, 200, {
+          room: getPlayerView(finalRoom, playerId, now),
           serverNow: now,
         });
       }

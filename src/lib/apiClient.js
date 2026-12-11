@@ -83,6 +83,20 @@ export async function joinRoom({ code, playerId, name, avatar, color }) {
   });
 }
 
+export async function rehydrateRoom({ snapshot, playerId, name, avatar, color }) {
+  return requestJson('/api/room', {
+    method: 'POST',
+    body: JSON.stringify({
+      op: 'rehydrate',
+      snapshot,
+      playerId,
+      name,
+      avatar,
+      color,
+    }),
+  });
+}
+
 export async function leaveRoom({ code, playerId }) {
   return requestJson('/api/room', {
     method: 'POST',
